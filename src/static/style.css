@@ -1950,6 +1950,14 @@ mark {
     margin-bottom: 1em;
 }
 
+.move-up {
+    color: #22c55e;
+}
+
+.move-down {
+    color: #ef4444;
+}
+
 .reader-notice {
     color: var(--text-muted);
     font-size: 14px;

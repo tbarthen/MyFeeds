@@ -37,9 +37,9 @@
         <div class="reader-body">
             {% for block in blocks %}
             {% if block.preformatted %}
-            <pre class="reader-columns">{{ block.text }}</pre>
+            <pre class="reader-columns">{{ block.text|market_colors }}</pre>
             {% else %}
-            <p>{{ block.text }}</p>
+            <p>{{ block.text|market_colors }}</p>
             {% endif %}
             {% else %}
             <p class="reader-notice">

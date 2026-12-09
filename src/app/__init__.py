@@ -23,6 +23,27 @@ def highlight_match(text: str | None, needle: str | None) -> Markup:
     )
 
 
+SIGNED_NUMBER = r"(?<![\w.,]){sign}\d[\d,]*(?:\.\d+)?%?"
+MARKET_MOVE_PATTERN = re.compile(
+    "(?P<up>▲|" + SIGNED_NUMBER.format(sign=r"\+") + ")|(?P<down>▼|" + SIGNED_NUMBER.format(sign="[-−]") + ")"
+)
+MOVE_CLASSES = {"up": "move-up", "down": "move-down"}
+
+
+def color_market_moves(text: str | None) -> Markup:
+    """Escape text and wrap up/down arrows and signed numbers in green/red spans."""
+    text = str(text or "")
+    pieces: list[Markup] = []
+    position = 0
+    for match in MARKET_MOVE_PATTERN.finditer(text):
+        pieces.append(escape(text[position:match.start()]))
+        css_class = MOVE_CLASSES[match.lastgroup]
+        pieces.append(Markup('<span class="{}">{}</span>').format(css_class, match.group()))
+        position = match.end()
+    pieces.append(escape(text[position:]))
+    return Markup("").join(pieces)
+
+
 VIDEO_URL_MARKERS = ("youtube.com/", "youtu.be/")
 
 
@@ -113,6 +134,7 @@ def create_app(config: dict | None = None) -> Flask:
     from src.app import routes
     app.register_blueprint(routes.bp)
     app.jinja_env.filters["highlight"] = highlight_match
+    app.jinja_env.filters["market_colors"] = color_market_moves
     app.jinja_env.tests["reader_article"] = opens_in_reader
 
     @app.context_processor
