@@ -30,13 +30,17 @@
 
         {% if extraction_state == "pending" %}
         <p class="reader-notice">The full article is still being fetched. Showing the feed's text for now.</p>
-        {% elif extraction_state == "failed" and paragraphs %}
+        {% elif extraction_state == "failed" and blocks %}
         <p class="reader-notice">Couldn't get the full article. Showing the feed's text; try archive.today above.</p>
         {% endif %}
 
         <div class="reader-body">
-            {% for paragraph in paragraphs %}
-            <p>{{ paragraph }}</p>
+            {% for block in blocks %}
+            {% if block.preformatted %}
+            <pre class="reader-columns">{{ block.text }}</pre>
+            {% else %}
+            <p>{{ block.text }}</p>
+            {% endif %}
             {% else %}
             <p class="reader-notice">
                 {%- if extraction_state == "failed" -%}

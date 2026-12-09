@@ -68,15 +68,37 @@ class TestArchiveLinks:
 
 
 class TestTextHelpers:
-    def test_to_paragraphs_drops_blank_lines(self):
-        assert archive_service.to_paragraphs("One\n\n  Two  \n") == ["One", "Two"]
+    def test_to_blocks_drops_blank_lines(self):
+        assert [b.text for b in archive_service.to_blocks("One\n\n  Two  \n")] == ["One", "Two"]
 
-    def test_to_paragraphs_handles_none(self):
-        assert archive_service.to_paragraphs(None) == []
+    def test_to_blocks_handles_none(self):
+        assert archive_service.to_blocks(None) == []
+
+    def test_to_blocks_keeps_column_runs_verbatim(self):
+        text = "Gainers\nFRHC  Freedom Holding $  172.60 +20.7%\nMANU  Manchester      $   24.26 +13.9%\nAfter."
+        blocks = archive_service.to_blocks(text)
+        assert blocks[0] == archive_service.ReaderBlock("Gainers")
+        assert blocks[1].preformatted
+        assert blocks[1].text == "FRHC  Freedom Holding $  172.60 +20.7%\nMANU  Manchester      $   24.26 +13.9%"
+        assert blocks[2] == archive_service.ReaderBlock("After.")
+
+    def test_to_blocks_single_spaced_line_is_a_paragraph(self):
+        blocks = archive_service.to_blocks("One sentence.  Two sentences.\nNext.")
+        assert not any(b.preformatted for b in blocks)
+        assert blocks[0].text == "One sentence.  Two sentences."
 
     def test_html_to_text_keeps_paragraph_breaks(self):
         text = archive_service.html_to_text("<p>One &amp; two</p><p>Three<br>Four</p>")
-        assert archive_service.to_paragraphs(text) == ["One & two", "Three", "Four"]
+        assert [b.text for b in archive_service.to_blocks(text)] == ["One & two", "Three", "Four"]
+
+    def test_separate_inline_cells(self):
+        html_in = '<div><strong>S&amp;P 500</strong><span>7,257.08</span><span>+0.48%</span></div>'
+        assert archive_service.separate_inline_cells(html_in) == \
+            '<div><strong>S&amp;P 500</strong> <span>7,257.08</span> <span>+0.48%</span></div>'
+
+    def test_separate_inline_cells_leaves_punctuation_alone(self):
+        html_in = "<p><b>Bold</b>, then text.</p>"
+        assert archive_service.separate_inline_cells(html_in) == html_in
 
     def test_html_to_text_handles_none(self):
         assert archive_service.html_to_text(None) == ""
@@ -120,6 +142,20 @@ class TestNetworkCalls:
         response.raise_for_status.side_effect = requests.HTTPError("403")
         with patch.object(archive_service.requests, "get", return_value=response):
             assert archive_service.fetch_page(ARTICLE_URL) is None
+
+    def test_fetch_page_decodes_utf8_without_charset_header(self):
+        response = MagicMock()
+        response.headers = {"Content-Type": "text/html"}
+        response.content = "Market Close — ▲ +0.48%".encode("utf-8")
+        with patch.object(archive_service.requests, "get", return_value=response):
+            assert archive_service.fetch_page(ARTICLE_URL) == "Market Close — ▲ +0.48%"
+
+    def test_fetch_page_uses_declared_charset(self):
+        response = MagicMock()
+        response.headers = {"Content-Type": "text/html; charset=iso-8859-1"}
+        response.text = "café"
+        with patch.object(archive_service.requests, "get", return_value=response):
+            assert archive_service.fetch_page(ARTICLE_URL) == "café"
 
     def test_wayback_timeout_counts_as_requested(self):
         with patch.object(archive_service.requests, "get", side_effect=requests.Timeout()):

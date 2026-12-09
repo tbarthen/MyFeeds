@@ -7,6 +7,7 @@ page changes or disappears. Runs from the scheduler container only.
 import html
 import logging
 import re
+from typing import NamedTuple
 from urllib.parse import quote
 
 import requests
@@ -35,6 +36,17 @@ URL_SAFE_CHARS = ":/?&=#%+@,;~"
 SHARED_URL_PATTERN = re.compile(r"https?://\S+", re.IGNORECASE)
 BLOCK_TAG_PATTERN = re.compile(r"<\s*(br|/p|/div|/li|/h[1-6]|/blockquote)\b[^>]*>", re.IGNORECASE)
 ANY_TAG_PATTERN = re.compile(r"<[^>]+>")
+GLUED_INLINE_PATTERN = re.compile(r"(</(?:span|strong|b|em|i|td|th)\s*>)(?=<[a-z])", re.IGNORECASE)
+COLUMN_GAP_PATTERN = re.compile(r"\S {2,}\S")
+MAX_COLUMN_LINE_LENGTH = 120
+MIN_COLUMN_BLOCK_LINES = 2
+FALLBACK_ENCODING = "utf-8"
+
+
+class ReaderBlock(NamedTuple):
+    """One block of reader text: a paragraph, or column-aligned lines shown as-is."""
+    text: str
+    preformatted: bool = False
 
 
 def archive_today_url(url: str) -> str:
@@ -47,11 +59,31 @@ def wayback_url(url: str) -> str:
     return WAYBACK_LATEST + quote(url, safe=URL_SAFE_CHARS)
 
 
-def to_paragraphs(text: str | None) -> list[str]:
-    """Split plain text into non-empty, trimmed paragraphs."""
-    if not text:
-        return []
-    return [line.strip() for line in text.splitlines() if line.strip()]
+def _is_column_line(line: str) -> bool:
+    return len(line) <= MAX_COLUMN_LINE_LENGTH and bool(COLUMN_GAP_PATTERN.search(line))
+
+
+def to_blocks(text: str | None) -> list[ReaderBlock]:
+    """Split plain text into paragraphs, keeping runs of column-aligned lines together verbatim."""
+    lines = [line.rstrip() for line in (text or "").splitlines() if line.strip()]
+    blocks: list[ReaderBlock] = []
+    run: list[str] = []
+
+    def flush_run() -> None:
+        if len(run) >= MIN_COLUMN_BLOCK_LINES:
+            blocks.append(ReaderBlock("\n".join(run), preformatted=True))
+        else:
+            blocks.extend(ReaderBlock(line.strip()) for line in run)
+        run.clear()
+
+    for line in lines:
+        if _is_column_line(line):
+            run.append(line)
+            continue
+        flush_run()
+        blocks.append(ReaderBlock(line.strip()))
+    flush_run()
+    return blocks
 
 
 def html_to_text(markup: str | None) -> str:
@@ -71,17 +103,35 @@ def fetch_page(url: str, timeout: int = PAGE_FETCH_TIMEOUT) -> str | None:
             headers={"User-Agent": PAGE_USER_AGENT},
         )
         response.raise_for_status()
-        return response.text
+        return _decode_page(response)
     except requests.RequestException as e:
         logger.warning("Page fetch failed for %s: %s", url, e)
         return None
+
+
+def _decode_page(response: requests.Response) -> str:
+    """Page text in its real encoding; requests assumes Latin-1 when the header names no charset."""
+    if "charset" in response.headers.get("Content-Type", "").lower():
+        return response.text
+    try:
+        return response.content.decode(FALLBACK_ENCODING)
+    except UnicodeDecodeError:
+        response.encoding = response.apparent_encoding
+        return response.text
+
+
+def separate_inline_cells(page_html: str) -> str:
+    """Put a space between back-to-back inline elements so their texts don't run together."""
+    return GLUED_INLINE_PATTERN.sub(r"\1 ", page_html)
 
 
 def extract_text(page_html: str | None, url: str) -> str | None:
     """Pull the main article text out of a page, or None if too little is found."""
     if not page_html:
         return None
-    text = trafilatura.extract(page_html, url=url, include_comments=False, include_tables=False)
+    text = trafilatura.extract(
+        separate_inline_cells(page_html), url=url, include_comments=False, include_tables=False
+    )
     if not text or len(text) < MIN_TEXT_LENGTH:
         return None
     return text

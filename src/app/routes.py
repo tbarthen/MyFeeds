@@ -457,7 +457,7 @@ def _render_reader(article: Article):
     return render_template(
         "reader.html",
         article=article,
-        paragraphs=archive_service.to_paragraphs(article.full_text or fallback_text),
+        blocks=archive_service.to_blocks(article.full_text or fallback_text),
         extraction_state=archive_service.extraction_state(
             article.full_text, article.extract_attempts, article.is_saved
         ),

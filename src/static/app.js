@@ -811,9 +811,9 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function readerText() {
         var title = document.querySelector(".reader-title");
-        var paragraphs = document.querySelectorAll(".reader-body p:not(.reader-notice)");
+        var blocks = document.querySelectorAll(".reader-body p:not(.reader-notice), .reader-body pre");
         var parts = [title ? title.textContent.trim() : ""];
-        paragraphs.forEach(function(p) { parts.push(p.textContent.trim()); });
+        blocks.forEach(function(block) { parts.push(block.textContent.replace(/\s+$/, "")); });
         return parts.filter(Boolean).join("\n\n");
     }
 
