@@ -803,4 +803,51 @@ document.addEventListener("DOMContentLoaded", function() {
             history.back();
         });
     }
+
+    var shareButton = document.querySelector(".reader-share");
+    if (shareButton) {
+        shareButton.addEventListener("click", shareReaderText);
+    }
+
+    function readerText() {
+        var title = document.querySelector(".reader-title");
+        var paragraphs = document.querySelectorAll(".reader-body p:not(.reader-notice)");
+        var parts = [title ? title.textContent.trim() : ""];
+        paragraphs.forEach(function(p) { parts.push(p.textContent.trim()); });
+        return parts.filter(Boolean).join("\n\n");
+    }
+
+    function selectReaderText() {
+        var article = document.querySelector(".reader-article");
+        var selection = window.getSelection();
+        if (article && selection) selection.selectAllChildren(article);
+    }
+
+    function flashShareLabel(label) {
+        var original = shareButton.textContent;
+        shareButton.textContent = label;
+        setTimeout(function() { shareButton.textContent = original; }, 1500);
+    }
+
+    function shareReaderText() {
+        var text = readerText();
+        if (navigator.share) {
+            navigator.share({ text: text }).catch(function(err) {
+                if (err && err.name !== "AbortError") copyReaderText(text);
+            });
+            return;
+        }
+        copyReaderText(text);
+    }
+
+    function copyReaderText(text) {
+        selectReaderText();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+                .then(function() { flashShareLabel("Copied"); })
+                .catch(function() { flashShareLabel("Selected"); });
+        } else {
+            flashShareLabel("Selected");
+        }
+    }
 });

@@ -278,6 +278,11 @@ class TestArticleRoutes:
         assert response.status_code == 200
         assert b"<mark>Test</mark>" in response.data
         assert b"Not junk" in response.data
+        assert f'href="/articles/{article_id}/reader"'.encode() in response.data
+
+    def test_reader_has_share_text_button(self, client, article_id):
+        response = client.get(f"/articles/{article_id}/reader")
+        assert b'class="btn-small reader-share"' in response.data
 
     def test_mark_all_read(self, client, article_id):
         response = client.post("/articles/mark-all-read", follow_redirects=True)
