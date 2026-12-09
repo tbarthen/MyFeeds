@@ -484,3 +484,26 @@ class TestAppVersion:
     def test_static_assets_are_versioned(self, client):
         body = client.get("/settings").get_data(as_text=True)
         assert "app.js?v=dev" in body
+
+
+class TestArticleTitleLinks:
+    @pytest.fixture
+    def article_id(self, client, app, mock_feed_fetch):
+        client.post("/feeds/add", data={"url": "https://example.com/feed.xml"})
+        with app.app_context():
+            return get_db().execute("SELECT id FROM articles").fetchone()["id"]
+
+    def test_title_opens_reader(self, client, article_id):
+        body = client.get("/?show=all").get_data(as_text=True)
+        title = body.split('class="article-title"', 1)[1].split("</h2>", 1)[0]
+        assert f'href="/articles/{article_id}/reader"' in title
+
+    def test_video_title_opens_original(self, client, app, article_id):
+        with app.app_context():
+            db = get_db()
+            db.execute("UPDATE articles SET url = ? WHERE id = ?",
+                       ("https://www.youtube.com/watch?v=abc", article_id))
+            db.commit()
+        body = client.get("/?show=all").get_data(as_text=True)
+        title = body.split('class="article-title"', 1)[1].split("</h2>", 1)[0]
+        assert 'href="https://www.youtube.com/watch?v=abc"' in title

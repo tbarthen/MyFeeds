@@ -23,6 +23,14 @@ def highlight_match(text: str | None, needle: str | None) -> Markup:
     )
 
 
+VIDEO_URL_MARKERS = ("youtube.com/", "youtu.be/")
+
+
+def opens_in_reader(url: str | None) -> bool:
+    """Whether tapping an article should open MyFeeds' reader rather than the original page."""
+    return not any(marker in (url or "") for marker in VIDEO_URL_MARKERS)
+
+
 DEFAULT_APP_VERSION = "dev"
 AUTH_EXEMPT_PREFIXES = ("/login", "/health", "/static/")
 WEAK_SECRET_KEYS = {
@@ -105,6 +113,7 @@ def create_app(config: dict | None = None) -> Flask:
     from src.app import routes
     app.register_blueprint(routes.bp)
     app.jinja_env.filters["highlight"] = highlight_match
+    app.jinja_env.tests["reader_article"] = opens_in_reader
 
     @app.context_processor
     def inject_app_version():

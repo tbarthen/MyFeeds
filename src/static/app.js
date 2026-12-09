@@ -831,6 +831,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function shareReaderText() {
         var text = readerText();
+        selectReaderText();
         if (navigator.share) {
             navigator.share({ text: text }).catch(function(err) {
                 if (err && err.name !== "AbortError") copyReaderText(text);

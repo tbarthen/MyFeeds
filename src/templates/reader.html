@@ -8,7 +8,7 @@
         <a href="{{ url_for('main.saved_articles') if article.is_saved else url_for('main.index') }}"
            class="reader-back">&larr; Back</a>
         <div class="reader-links">
-            <button type="button" class="btn-small reader-share">Share text</button>
+            <button type="button" class="btn-small reader-share">Select all &amp; share</button>
             {% if article.url %}
             <a href="{{ archive_today_url }}" target="_blank" rel="noopener" class="btn-small">archive.today</a>
             <a href="{{ article.url }}" target="_blank" rel="noopener" class="btn-small btn-quiet">Original</a>

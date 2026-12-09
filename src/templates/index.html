@@ -154,7 +154,7 @@
                         <span class="article-source">{{ article.feed_title }}</span>
                     </div>
                     <h2 class="article-title">
-                        {% if view_mode == 'saved' %}
+                        {% if view_mode == 'saved' or article.url is reader_article %}
                         <a href="{{ url_for('main.read_article', article_id=article.id) }}"
                            data-article-id="{{ article.id }}">{{ article.title }}</a>
                         {% else %}

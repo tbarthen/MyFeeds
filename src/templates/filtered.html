@@ -78,7 +78,11 @@
                             <span class="article-source">{{ article.feed_title }}</span>
                         </div>
                         <h4 class="article-title">
+                            {% if article.url is reader_article %}
+                            <a href="{{ url_for('main.read_article', article_id=article.id) }}">{{ article.title|highlight(article.matched_text) }}</a>
+                            {% else %}
                             <a href="{{ article.url }}" target="_blank" rel="noopener">{{ article.title|highlight(article.matched_text) }}</a>
+                            {% endif %}
                         </h4>
                         {% if article.summary %}
                         <p class="article-summary">{{ article.summary|striptags|truncate(200)|highlight(article.matched_text) }}</p>
