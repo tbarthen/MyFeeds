@@ -280,6 +280,15 @@ class TestArticleRoutes:
         assert b"Not junk" in response.data
         assert f'href="/articles/{article_id}/reader"'.encode() in response.data
 
+    def test_filtered_view_menu_offers_reader(self, client, app, article_id):
+        with app.app_context():
+            from src.app.services import filter_service
+            filter_service.create_filter("Test", r"test", "title")
+
+        body = client.get("/filtered").get_data(as_text=True)
+        menu = body.split('class="article-menu"', 1)[1]
+        assert f'href="/articles/{article_id}/reader"' in menu
+
     def test_reader_has_share_text_button(self, client, article_id):
         response = client.get(f"/articles/{article_id}/reader")
         assert b'class="btn-small reader-share"' in response.data
@@ -458,3 +467,20 @@ class TestKeepPatternRoutes:
         response = client.get("/settings")
         assert b"Keep-Only Feeds" in response.data
         assert b"Test Feed" in response.data
+
+
+class TestAppVersion:
+    def test_api_version_returns_configured_version(self, client):
+        response = client.get("/api/version")
+        assert response.status_code == 200
+        assert response.get_json() == {"version": "dev"}
+        assert response.headers["Cache-Control"] == "no-store"
+
+    def test_settings_shows_version_and_update_button(self, client):
+        body = client.get("/settings").get_data(as_text=True)
+        assert 'data-version="dev"' in body
+        assert 'id="checkUpdate"' in body
+
+    def test_static_assets_are_versioned(self, client):
+        body = client.get("/settings").get_data(as_text=True)
+        assert "app.js?v=dev" in body

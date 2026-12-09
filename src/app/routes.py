@@ -20,6 +20,14 @@ def health():
     return "ok", 200
 
 
+@bp.route("/api/version")
+def app_version():
+    """The version the server is running, for the in-app update check."""
+    response = jsonify({"version": current_app.config["APP_VERSION"]})
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def _safe_next(next_url: str | None) -> str:
     if next_url and next_url.startswith("/") and not next_url.startswith("//"):
         return next_url

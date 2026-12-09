@@ -157,6 +157,13 @@
             </form>
             <a href="{{ url_for('main.export_opml') }}" class="btn" style="display: inline-block; margin-top: 12px;">Export OPML</a>
         </section>
+
+        <section class="settings-section">
+            <h3>App Version</h3>
+            <p>Running version <strong class="app-version" data-version="{{ app_version }}">{{ app_version }}</strong></p>
+            <button type="button" class="btn" id="checkUpdate">Check for update</button>
+            <p class="update-status" id="updateStatus" aria-live="polite"></p>
+        </section>
     </div>
 </main>
 {% endblock %}

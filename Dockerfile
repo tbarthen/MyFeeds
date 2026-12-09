@@ -21,6 +21,9 @@ RUN useradd -r -s /bin/false appuser && mkdir -p /app/data && chown -R appuser:a
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 EXPOSE 5000
 
 ENTRYPOINT ["/app/entrypoint.sh"]

@@ -23,6 +23,7 @@ def highlight_match(text: str | None, needle: str | None) -> Markup:
     )
 
 
+DEFAULT_APP_VERSION = "dev"
 AUTH_EXEMPT_PREFIXES = ("/login", "/health", "/static/")
 WEAK_SECRET_KEYS = {
     "dev-secret-key-change-in-production",
@@ -57,6 +58,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
     app.config["SCHEDULER_ENABLED"] = os.environ.get("SCHEDULER_ENABLED", "true").lower() == "true"
     app.config["APP_PASSWORD"] = os.environ.get("APP_PASSWORD")
+    app.config["APP_VERSION"] = os.environ.get("APP_VERSION") or DEFAULT_APP_VERSION
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -103,6 +105,10 @@ def create_app(config: dict | None = None) -> Flask:
     from src.app import routes
     app.register_blueprint(routes.bp)
     app.jinja_env.filters["highlight"] = highlight_match
+
+    @app.context_processor
+    def inject_app_version():
+        return {"app_version": app.config["APP_VERSION"]}
 
     if app.config.get("SCHEDULER_ENABLED") and not app.config.get("TESTING"):
         from src.app.scheduler import init_scheduler, shutdown_scheduler

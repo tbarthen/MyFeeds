@@ -1,6 +1,9 @@
 services:
   myfeeds:
-    build: .
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
     command: web
     logging:
       driver: json-file
@@ -34,7 +37,10 @@ services:
   # refresh can't block /health responses in the web worker. Previously
   # they shared a process and autoheal killed the container mid-refresh.
   scheduler:
-    build: .
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
     command: scheduler
     logging:
       driver: json-file

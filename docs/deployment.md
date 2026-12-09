@@ -16,7 +16,7 @@ static IP. Firewall rule `allow-https` opens tcp/udp 443.
 
 **Full deploy** (Python/dependency/config changes):
 ```bash
-gcloud compute ssh myfeeds --zone=us-central1-a --project=glossy-reserve-153120 --command="sudo bash -c 'cd /opt/MyFeeds && git pull && docker-compose up -d --build'"
+gcloud compute ssh myfeeds --zone=us-central1-a --project=glossy-reserve-153120 --command="sudo bash -c 'cd /opt/MyFeeds && git pull && APP_VERSION=\$(git log -1 --format=%cd-%h --date=format:%Y.%m.%d) docker-compose up -d --build'"
 ```
 
 **Static-only deploy** (JS/CSS changes — no rebuild needed):
@@ -25,6 +25,11 @@ gcloud compute ssh myfeeds --zone=us-central1-a --project=glossy-reserve-153120 
 ```
 
 Static files are mounted as a volume, so `git pull` makes them live instantly.
+Templates and Python are baked into the image, so they need the full deploy.
+
+`APP_VERSION` (commit date + short hash, e.g. `2026.12.09-6a40c79`) is shown in
+Settings → App Version and versions the static asset URLs so phones fetch fresh
+JS/CSS. A static-only deploy does not change it.
 
 Note: Use `docker-compose` (hyphenated) not `docker compose` on this VM.
 
@@ -43,7 +48,7 @@ TOKEN=$(curl -sS -X POST -H "Content-Type: application/json" \
   | python3 -c "import json,sys; print(json.load(sys.stdin)['accessToken'])")
 
 CLOUDSDK_AUTH_ACCESS_TOKEN="$TOKEN" gcloud compute ssh myfeeds --zone=us-central1-a --project=glossy-reserve-153120 --tunnel-through-iap --quiet \
-  --command="sudo bash -c 'cd /opt/MyFeeds && git pull && docker-compose down && docker-compose up -d --build'"
+  --command="sudo bash -c 'cd /opt/MyFeeds && git pull && docker-compose down && APP_VERSION=\$(git log -1 --format=%cd-%h --date=format:%Y.%m.%d) docker-compose up -d --build'"
 ```
 
 Run the session in the "Accept edits" permission mode so the token and SSH steps

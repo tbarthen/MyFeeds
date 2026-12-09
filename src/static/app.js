@@ -850,4 +850,26 @@ document.addEventListener("DOMContentLoaded", function() {
             flashShareLabel("Selected");
         }
     }
+
+    var checkUpdateButton = document.getElementById("checkUpdate");
+    if (checkUpdateButton) {
+        checkUpdateButton.addEventListener("click", checkForUpdate);
+    }
+
+    function checkForUpdate() {
+        var status = document.getElementById("updateStatus");
+        var running = document.querySelector(".app-version").dataset.version;
+        status.textContent = "Checking...";
+        fetch("/api/version", { cache: "no-store" })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.version === running) {
+                    status.textContent = "Up to date.";
+                    return;
+                }
+                status.textContent = "Updating to " + data.version + "...";
+                window.location.reload();
+            })
+            .catch(function() { status.textContent = "Couldn't reach the server."; });
+    }
 });
