@@ -598,7 +598,13 @@ div.nav-row,
     transition: none;
 }
 
-.article-item.is-read {
+.article-text,
+.article-thumbnail {
+    transition: opacity 0.2s;
+}
+
+.article-item.is-read .article-text,
+.article-item.is-read .article-thumbnail {
     opacity: 0.6;
 }
 
