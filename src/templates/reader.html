@@ -6,15 +6,12 @@
 <main class="reader">
     <nav class="reader-nav">
         <a href="{{ url_for('main.saved_articles') if article.is_saved else url_for('main.index') }}"
-           class="reader-back">&larr; Back</a>
-        <div class="reader-links">
-            <button type="button" class="btn-small reader-share">Select all &amp; share</button>
-            {% if article.url %}
-            <a href="{{ archive_today_url }}" target="_blank" rel="noopener" class="btn-small">archive.today</a>
-            <a href="{{ article.url }}" target="_blank" rel="noopener" class="btn-small btn-quiet">Original</a>
-            <a href="{{ wayback_url }}" target="_blank" rel="noopener" class="btn-small btn-quiet">Wayback</a>
-            {% endif %}
-        </div>
+           class="btn-small btn-quiet reader-back" aria-label="Back">&lsaquo;</a>
+        <button type="button" class="btn-small reader-share">Share</button>
+        {% if article.url %}
+        <a href="{{ archive_today_url }}" target="_blank" rel="noopener" class="btn-small">Archive</a>
+        <a href="{{ article.url }}" target="_blank" rel="noopener" class="btn-small btn-quiet">Original</a>
+        {% endif %}
     </nav>
 
     <article class="reader-article">
@@ -31,7 +28,7 @@
         {% if extraction_state == "pending" %}
         <p class="reader-notice">The full article is still being fetched. Showing the feed's text for now.</p>
         {% elif extraction_state == "failed" and blocks %}
-        <p class="reader-notice">Couldn't get the full article. Showing the feed's text; try archive.today above.</p>
+        <p class="reader-notice">Couldn't get the full article. Showing the feed's text; try Archive above.</p>
         {% endif %}
 
         <div class="reader-body">
@@ -52,5 +49,11 @@
             {% endfor %}
         </div>
     </article>
+
+    {% if article.url %}
+    <footer class="reader-footer">
+        <a href="{{ wayback_url }}" target="_blank" rel="noopener">Wayback Machine snapshot</a>
+    </footer>
+    {% endif %}
 </main>
 {% endblock %}

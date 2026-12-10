@@ -231,6 +231,17 @@ class TestReaderRoute:
         assert "https://web.archive.org/web/https://example.com/news/story?id=7" in body
         assert "still being fetched" not in body
 
+    def test_wayback_link_sits_below_article_not_in_nav(self, app, client, feed_id):
+        article_id = insert_article(app, feed_id, full_text="Para one")
+        body = client.get(f"/articles/{article_id}/reader").get_data(as_text=True)
+        nav = body.split('<nav class="reader-nav">', 1)[1].split("</nav>", 1)[0]
+        footer = body.split('<footer class="reader-footer">', 1)[1].split("</footer>", 1)[0]
+
+        assert 'aria-label="Back"' in nav
+        assert "archive.ph/newest/" in nav
+        assert "web.archive.org" not in nav
+        assert "web.archive.org/web/" in footer
+
     def test_extracts_on_demand_for_unsaved_article(self, app, client, feed_id, network):
         article_id = insert_article(app, feed_id, is_saved=False, summary="Sum")
         body = client.get(f"/articles/{article_id}/reader").get_data(as_text=True)

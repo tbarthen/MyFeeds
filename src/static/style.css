@@ -1902,23 +1902,44 @@ mark {
     width: 100%;
     max-width: 720px;
     margin: 0 auto;
-    padding: 16px 16px 48px;
+    padding: 0 16px 48px;
     overflow-wrap: anywhere;
 }
 
 .reader-nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 -16px 16px;
+    padding: 10px 16px;
+    background: var(--bg-color);
+    border-bottom: 1px solid var(--border-color);
 }
 
-.reader-back {
-    color: var(--accent-color);
-    text-decoration: none;
-    font-size: 15px;
+.reader-nav .btn-small {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.reader-nav .btn-quiet {
+    background: none;
+    border-color: var(--border-color);
+    color: var(--text-color);
+}
+
+.reader-nav .reader-back {
+    font-size: 24px;
+    line-height: 1;
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
 .reader-meta {
@@ -1967,21 +1988,15 @@ mark {
     margin-bottom: 20px;
 }
 
-.reader-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+.reader-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+    font-size: 13px;
 }
 
-.reader-links .btn-small {
-    padding: 10px 14px;
-    font-size: 14px;
-}
-
-.reader-links .btn-quiet {
-    background: none;
-    border: 1px solid var(--border-color);
-    color: var(--text-color);
+.reader-footer a {
+    color: var(--text-muted);
 }
 
 .btn-reader {
