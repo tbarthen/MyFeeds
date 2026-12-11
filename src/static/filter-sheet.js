@@ -21,7 +21,8 @@ document.addEventListener("DOMContentLoaded", function() {
     var testError = document.getElementById("testError");
 
     var NEW_FILTER_VALUE = "__new__";
-    var LAST_FILTER_KEY = "myfeeds.lastFilterId";
+    var NO_FILTER_VALUE = "";
+    var NO_FILTER_LABEL = "Choose a filter…";
     var LONG_PRESS_MS = 500;
     var MOVE_TOLERANCE = 10;
     var COUNT_DEBOUNCE_MS = 300;
@@ -217,6 +218,11 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function renderFilterSelect(filters) {
         filterSelect.innerHTML = "";
+        var placeholder = document.createElement("option");
+        placeholder.value = NO_FILTER_VALUE;
+        placeholder.textContent = NO_FILTER_LABEL;
+        placeholder.disabled = true;
+        filterSelect.appendChild(placeholder);
         filters.forEach(function(f) {
             var opt = document.createElement("option");
             opt.value = String(f.id);
@@ -228,18 +234,12 @@ document.addEventListener("DOMContentLoaded", function() {
         newOpt.textContent = "+ New filter…";
         filterSelect.appendChild(newOpt);
 
-        var remembered = readLastFilterId();
-        var hasRemembered = filters.some(function(f) { return String(f.id) === remembered; });
-        filterSelect.value = hasRemembered ? remembered : (filters.length ? String(filters[0].id) : NEW_FILTER_VALUE);
+        filterSelect.value = NO_FILTER_VALUE;
         syncNewFilterForm();
     }
 
-    function readLastFilterId() {
-        try { return localStorage.getItem(LAST_FILTER_KEY); } catch (e) { return null; }
-    }
-
-    function rememberFilterId(id) {
-        try { localStorage.setItem(LAST_FILTER_KEY, String(id)); } catch (e) {}
+    function hasFilterChoice() {
+        return filterSelect.value !== NO_FILTER_VALUE;
     }
 
     function isNewFilter() {
@@ -592,7 +592,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function updateSaveState() {
-        var ready = hasPendingTerms();
+        var ready = hasFilterChoice() && hasPendingTerms();
         if (isNewFilter() && !newFilterNameInput.value.trim()) ready = false;
         saveBtn.disabled = !ready;
     }
@@ -608,7 +608,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
     saveBtn.addEventListener("click", function() {
         flushFreeInput();
-        if (!state.chips.length) return;
+        if (!hasFilterChoice() || !state.chips.length) return;
 
         var pattern = buildPattern();
         try {
@@ -650,7 +650,6 @@ document.addEventListener("DOMContentLoaded", function() {
             if (!r.ok) return r.json().then(function(d) { throw new Error(d.error); });
             return r.json();
         }).then(function(data) {
-            rememberFilterId(data.id);
             window.location.href = "/filters#filter-" + data.id;
         }).catch(function(err) {
             showError(err.message);

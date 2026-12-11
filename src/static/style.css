@@ -1388,6 +1388,11 @@ mark {
     border-color: var(--accent-color);
 }
 
+.filter-select-row select:invalid {
+    border-color: var(--accent-color);
+    color: var(--text-muted);
+}
+
 .filter-new-form {
     display: flex;
     gap: 8px;
@@ -1422,6 +1427,11 @@ mark {
     min-height: 44px;
     padding: 8px 24px;
     font-size: 14px;
+}
+
+.filter-sheet-footer .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 /* Term selection */
