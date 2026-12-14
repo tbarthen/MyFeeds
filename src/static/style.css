@@ -17,6 +17,7 @@
        read as a distinct layer in dark mode, where shadows are ineffective. */
     --menu-bg: #383838;
     --menu-border: #555555;
+    --outline-color: #8a8a8a;
     --menu-hover: #484848;
 }
 
@@ -1939,7 +1940,7 @@ mark {
     display: flex;
     align-items: center;
     padding: 10px 14px;
-    border: 1px solid transparent;
+    border: 2px solid transparent;
     font-size: 14px;
     line-height: 1.5;
     white-space: nowrap;
@@ -1947,7 +1948,7 @@ mark {
 
 .reader-nav .btn-quiet {
     background: none;
-    border-color: var(--border-color);
+    border-color: var(--outline-color);
     color: var(--text-color);
 }
 
