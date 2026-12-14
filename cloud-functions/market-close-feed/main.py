@@ -1,4 +1,5 @@
 import datetime
+import json
 import re
 import time
 import xml.etree.ElementTree as ET
@@ -30,7 +31,7 @@ GAINERS_URL = "https://query1.finance.yahoo.com/v1/finance/screener/predefined/s
 LOSERS_URL = "https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=day_losers"
 
 EJ_URL = "https://www.edwardjones.com/us-en/market-news-insights/stock-market-news/daily-market-recap"
-EJ_RETRY_DELAY = 600
+EJ_RETRY_DELAY = 180
 EJ_MAX_RETRIES = 2
 
 
@@ -60,37 +61,54 @@ def fetch_movers(url: str, count: int = 10) -> list[dict]:
     return results
 
 
-def _scrape_ej(today: datetime.date) -> Optional[str]:
-    resp = requests.get(EJ_URL, headers=YAHOO_HEADERS, timeout=20)
-    resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, "html.parser")
+EJ_LEGACY_SELECTOR = "div.rich-text.relative"
+EJ_JSON_SCRIPT_TYPE = "application/json"
+EJ_JSON_CONTENT_KEY = "rteContent"
 
-    container = soup.select_one("div.rich-text.relative")
-    if not container:
-        return None
 
+def _find_recap_container(soup: BeautifulSoup) -> Optional[BeautifulSoup]:
+    for script in soup.find_all("script", type=EJ_JSON_SCRIPT_TYPE):
+        try:
+            data = json.loads(script.get_text())
+        except (ValueError, TypeError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get(EJ_JSON_CONTENT_KEY), str):
+            return BeautifulSoup(data[EJ_JSON_CONTENT_KEY], "html.parser")
+    return soup.select_one(EJ_LEGACY_SELECTOR)
+
+
+def _parse_recap_date(container) -> Optional[datetime.date]:
     date_el = container.find("p")
     if not date_el or not date_el.find("strong"):
         return None
-
-    date_text = date_el.find("strong").get_text()
-    date_match = re.search(r"(\d{1,2}/\d{1,2}/\d{4})", date_text)
+    date_match = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", date_el.find("strong").get_text())
     if not date_match:
         return None
-
-    parts = date_match.group(1).split("/")
-    ej_date = datetime.date(int(parts[2]), int(parts[0]), int(parts[1]))
-    if ej_date != today:
+    month, day, year = (int(g) for g in date_match.groups())
+    try:
+        return datetime.date(year, month, day)
+    except ValueError:
         return None
 
+
+def parse_ej_recap(html: str, today: datetime.date) -> Optional[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    container = _find_recap_container(soup)
+    if not container:
+        return None
+    if _parse_recap_date(container) != today:
+        return None
     summary_list = container.find("ul")
     if not summary_list:
         return None
-
-    items = []
-    for li in summary_list.find_all("li"):
-        items.append(str(li))
+    items = [str(li) for li in summary_list.find_all("li")]
     return "".join(items) if items else None
+
+
+def _scrape_ej(today: datetime.date) -> Optional[str]:
+    resp = requests.get(EJ_URL, headers=YAHOO_HEADERS, timeout=20)
+    resp.raise_for_status()
+    return parse_ej_recap(resp.text, today)
 
 
 def fetch_ej_summary(today: datetime.date) -> Optional[str]:
