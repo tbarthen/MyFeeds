@@ -12,7 +12,7 @@ function reloadIfReachable() {
         .then(function(response) {
             clearTimeout(timer);
             if (response.ok) {
-                location.reload();
+                return flushReadQueue().then(function() { location.reload(); });
             }
         })
         .catch(function() {
@@ -45,6 +45,85 @@ function postAction(url) {
         keepalive: true
     });
 }
+
+/**
+ * Read/unread changes wait in localStorage until the server confirms them, so
+ * a change made while the connection is down is retried instead of lost.
+ */
+var READ_QUEUE_PREFIX = "pendingRead:";
+var READ_SEND_TIMEOUT_MS = 10 * 1000;
+var READ_RETRY_INTERVAL_MS = 15 * 1000;
+var readSendsInFlight = {};
+
+function pendingReadStates() {
+    var states = {};
+    try {
+        Object.keys(localStorage).forEach(function(key) {
+            if (key.indexOf(READ_QUEUE_PREFIX) !== 0) return;
+            states[key.slice(READ_QUEUE_PREFIX.length)] = localStorage.getItem(key);
+        });
+    } catch (err) {
+        return {};
+    }
+    return states;
+}
+
+function sendReadState(articleId, isRead) {
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, READ_SEND_TIMEOUT_MS);
+    return fetch("/articles/" + articleId + (isRead ? "/read" : "/unread"), {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        keepalive: true,
+        redirect: "manual",
+        signal: controller.signal
+    }).then(function(response) {
+        return response.ok;
+    }).catch(function() {
+        return false;
+    }).then(function(confirmed) {
+        clearTimeout(timer);
+        return confirmed;
+    });
+}
+
+function flushArticle(articleId) {
+    if (readSendsInFlight[articleId]) return readSendsInFlight[articleId];
+    var key = READ_QUEUE_PREFIX + articleId;
+    var queued = localStorage.getItem(key);
+    if (queued === null) return Promise.resolve();
+
+    readSendsInFlight[articleId] = sendReadState(articleId, isQueuedRead(queued)).then(function(confirmed) {
+        delete readSendsInFlight[articleId];
+        if (localStorage.getItem(key) !== queued) return flushArticle(articleId);
+        if (confirmed) localStorage.removeItem(key);
+    });
+    return readSendsInFlight[articleId];
+}
+
+function flushReadQueue() {
+    return Promise.all(Object.keys(pendingReadStates()).map(flushArticle));
+}
+
+function isQueuedRead(queued) {
+    return queued.indexOf("read:") === 0;
+}
+
+function saveReadState(articleId, isRead) {
+    try {
+        localStorage.setItem(READ_QUEUE_PREFIX + articleId, (isRead ? "read:" : "unread:") + Date.now());
+    } catch (err) {
+        sendReadState(articleId, isRead);
+        return;
+    }
+    flushArticle(articleId);
+}
+
+window.addEventListener("online", flushReadQueue);
+document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "visible") flushReadQueue();
+});
+setInterval(flushReadQueue, READ_RETRY_INTERVAL_MS);
 
 fetch("/api/refresh-if-stale", { method: "POST" }).catch(function() {});
 
@@ -179,15 +258,14 @@ document.addEventListener("DOMContentLoaded", function() {
             var feedId = pendingUndo.feedId;
             var articleEl = pendingUndo.articleEl;
 
-            postAction("/articles/" + articleId + "/unread").then(function() {
-                updateUnreadCount(feedId, 1);
-                if (articleEl) {
-                    articleEl.classList.remove("is-read");
-                    syncReadToggleButton(articleEl, false);
-                    expandArticle(articleEl);
-                }
-                hideUndoToast();
-            });
+            saveReadState(articleId, false);
+            updateUnreadCount(feedId, 1);
+            if (articleEl) {
+                articleEl.classList.remove("is-read");
+                syncReadToggleButton(articleEl, false);
+                expandArticle(articleEl);
+            }
+            hideUndoToast();
         });
     }
 
@@ -230,6 +308,37 @@ document.addEventListener("DOMContentLoaded", function() {
         }, 400);
     }
 
+    function setArticleRead(article, isRead) {
+        updateUnreadCount(article.dataset.feedId, isRead ? -1 : 1);
+        if (isRead) {
+            markAsReadWithAnimation(article);
+        } else {
+            article.classList.remove("is-read");
+            syncReadToggleButton(article, false);
+        }
+        saveReadState(article.dataset.id, isRead);
+    }
+
+    /** Show changes the server had not received when it rendered this page. */
+    function applyPendingReadStates() {
+        var states = pendingReadStates();
+        document.querySelectorAll(".article-item").forEach(function(article) {
+            var queued = states[article.dataset.id];
+            if (!queued) return;
+            var isRead = isQueuedRead(queued);
+            if (article.classList.contains("is-read") === isRead) return;
+            article.classList.toggle("is-read", isRead);
+            syncReadToggleButton(article, isRead);
+            updateUnreadCount(article.dataset.feedId, isRead ? -1 : 1);
+            if (isRead && listHidesReadArticles) hideArticle(article);
+        });
+    }
+
+    var unreadToggle = document.querySelector('.toolbar-group a[href*="unread=1"]');
+    var listHidesReadArticles = Boolean(unreadToggle && unreadToggle.classList.contains("active"));
+    applyPendingReadStates();
+    flushReadQueue();
+
     // Mobile sidebar toggle
     const menuToggle = document.querySelector(".menu-toggle");
     const sidebarOverlay = document.querySelector(".sidebar-overlay");
@@ -264,27 +373,20 @@ document.addEventListener("DOMContentLoaded", function() {
             if (articleEl && articleEl.classList.contains("is-read")) return;
 
             if (articleEl) {
-                updateUnreadCount(articleEl.dataset.feedId, -1);
-                markAsReadWithAnimation(articleEl);
+                setArticleRead(articleEl, true);
+            } else {
+                saveReadState(articleId, true);
             }
-            postAction("/articles/" + articleId + "/read");
         });
     });
 
-    // Handle Mark Read button clicks with AJAX and flash animation
-    document.querySelectorAll('.article-actions form[action*="/read"]').forEach(function(form) {
-        // Only intercept "Mark Read" forms, not "Mark Unread"
-        if (form.action.includes("/unread")) return;
-
+    // Handle Mark Read / Mark Unread button clicks
+    document.querySelectorAll('.article-actions form[action$="/read"], .article-actions form[action$="/unread"]').forEach(function(form) {
         form.addEventListener("submit", function(e) {
-            if (/\/unread$/.test(form.action)) return;
-            e.preventDefault();
             var article = form.closest(".article-item");
             if (!article) return;
-
-            updateUnreadCount(article.dataset.feedId, -1);
-            markAsReadWithAnimation(article);
-            postAction(form.action);
+            e.preventDefault();
+            setArticleRead(article, !/\/unread$/.test(form.action));
         });
     });
 
@@ -325,17 +427,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function toggleReadBySwipe(article) {
-        var articleId = article.dataset.id;
-        var isRead = article.classList.contains("is-read");
-        if (!isRead) {
-            updateUnreadCount(article.dataset.feedId, -1);
-            markAsReadWithAnimation(article);
-        } else {
-            updateUnreadCount(article.dataset.feedId, 1);
-            article.classList.remove("is-read");
-            syncReadToggleButton(article, false);
-        }
-        postAction("/articles/" + articleId + (isRead ? "/unread" : "/read"));
+        setArticleRead(article, !article.classList.contains("is-read"));
     }
 
     function toggleSaveBySwipe(article) {

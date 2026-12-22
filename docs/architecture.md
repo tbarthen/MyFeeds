@@ -27,6 +27,10 @@ The scheduled interval alone would mean a user reopening the app has to wait up 
 
 Refresh work stays in the scheduler container so the web container keeps answering `/health` — the reason for the container split still holds.
 
+## Read state on a flaky connection
+
+Marking an article read or unread updates the page at once and queues the change in `localStorage` (`pendingRead:<id>`) until the server confirms it. The queue in `src/static/app.js` is retried every 15 s and whenever a page loads, the app comes back to the foreground, or the browser reports it is online. A page rendered before the server got a change applies the queued state on load, so cleared articles stay cleared. A redirect to login does not count as confirmation.
+
 ## Logging
 
 `src/app/__init__.py::_configure_logging` attaches a stdout StreamHandler to the root logger at INFO level. This ensures `logger.info(...)` calls from anywhere in the app (notably `src.app.scheduler`) reach `docker logs`. Gunicorn's own access/error logs are separate.
