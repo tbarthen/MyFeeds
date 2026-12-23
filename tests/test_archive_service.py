@@ -237,18 +237,18 @@ class TestReaderRoute:
         nav = body.split('<nav class="reader-nav">', 1)[1].split("</nav>", 1)[0]
         footer = body.split('<footer class="reader-footer">', 1)[1].split("</footer>", 1)[0]
 
-        assert 'aria-label="Back"' in nav
+        assert 'aria-label="Back"' not in nav
         assert "archive.ph/newest/" in nav
         assert "web.archive.org" not in nav
         assert "web.archive.org/web/" in footer
 
     @pytest.mark.parametrize("is_saved, back_url", [(True, "/saved"), (False, "/")])
-    def test_floating_back_button_matches_nav_back(self, app, client, feed_id, is_saved, back_url):
+    def test_has_single_back_button(self, app, client, feed_id, is_saved, back_url):
         article_id = insert_article(app, feed_id, is_saved=is_saved, full_text="Para one")
         body = client.get(f"/articles/{article_id}/reader").get_data(as_text=True)
 
-        assert "reader-back-float" in body
-        assert body.count(f'<a href="{back_url}"') == 2
+        assert body.count('aria-label="Back"') == 1
+        assert f'<a href="{back_url}"' in body
 
     def test_extracts_on_demand_for_unsaved_article(self, app, client, feed_id, network):
         article_id = insert_article(app, feed_id, is_saved=False, summary="Sum")

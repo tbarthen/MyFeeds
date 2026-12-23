@@ -888,35 +888,32 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    if (history.length > 1) {
-        document.querySelectorAll(".reader-back").forEach(function(backLink) {
-            backLink.addEventListener("click", function(e) {
-                e.preventDefault();
-                history.back();
-            });
+    var READER_BACK_VISIBLE_MS = 3000;
+    var readerBack = document.querySelector(".reader-back");
+    var readerBackTimer = null;
+    if (readerBack && history.length > 1) {
+        readerBack.addEventListener("click", function(e) {
+            e.preventDefault();
+            history.back();
         });
     }
-
-    var FLOATING_BACK_VISIBLE_MS = 3000;
-    var floatingBack = document.querySelector(".reader-back-float");
-    var floatingBackTimer = null;
-    if (floatingBack) {
-        document.querySelector(".reader").addEventListener("click", toggleFloatingBack);
+    if (readerBack) {
+        document.querySelector(".reader").addEventListener("click", toggleReaderBack);
     }
 
-    function hideFloatingBack() {
-        clearTimeout(floatingBackTimer);
-        floatingBack.classList.remove("visible");
+    function hideReaderBack() {
+        clearTimeout(readerBackTimer);
+        readerBack.classList.remove("visible");
     }
 
-    function toggleFloatingBack(e) {
+    function toggleReaderBack(e) {
         if (e.target.closest("a, button") || !window.getSelection().isCollapsed) return;
-        if (floatingBack.classList.contains("visible")) {
-            hideFloatingBack();
+        if (readerBack.classList.contains("visible")) {
+            hideReaderBack();
             return;
         }
-        floatingBack.classList.add("visible");
-        floatingBackTimer = setTimeout(hideFloatingBack, FLOATING_BACK_VISIBLE_MS);
+        readerBack.classList.add("visible");
+        readerBackTimer = setTimeout(hideReaderBack, READER_BACK_VISIBLE_MS);
     }
 
     var shareButton = document.querySelector(".reader-share");

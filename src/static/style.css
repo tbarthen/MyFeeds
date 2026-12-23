@@ -1952,19 +1952,11 @@ mark {
     color: var(--text-color);
 }
 
-.reader-nav .reader-back {
-    justify-content: center;
-    min-width: 72px;
-    font-size: 24px;
-    line-height: 1;
-    padding-top: 0;
-    padding-bottom: 0;
-}
-
-.reader-back-float {
+.reader-back {
     position: fixed;
     right: 16px;
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    top: 50%;
+    transform: translateY(-50%);
     z-index: 20;
     display: flex;
     align-items: center;
@@ -1979,13 +1971,14 @@ mark {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     color: var(--text-color);
     opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s, visibility 0.2s;
+    pointer-events: none;
+    transition: opacity 0.2s;
 }
 
-.reader-back-float.visible {
+.reader-back.visible,
+.reader-back:focus-visible {
     opacity: 1;
-    visibility: visible;
+    pointer-events: auto;
 }
 
 .reader-meta {
