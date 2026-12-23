@@ -899,6 +899,12 @@ document.addEventListener("DOMContentLoaded", function() {
     }
     if (readerBack) {
         document.querySelector(".reader").addEventListener("click", toggleReaderBack);
+        showReaderBack();
+    }
+
+    function showReaderBack() {
+        readerBack.classList.add("visible");
+        readerBackTimer = setTimeout(hideReaderBack, READER_BACK_VISIBLE_MS);
     }
 
     function hideReaderBack() {
@@ -912,8 +918,7 @@ document.addEventListener("DOMContentLoaded", function() {
             hideReaderBack();
             return;
         }
-        readerBack.classList.add("visible");
-        readerBackTimer = setTimeout(hideReaderBack, READER_BACK_VISIBLE_MS);
+        showReaderBack();
     }
 
     var shareButton = document.querySelector(".reader-share");
