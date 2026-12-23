@@ -888,12 +888,35 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    var readerBack = document.querySelector(".reader-back");
-    if (readerBack && history.length > 1) {
-        readerBack.addEventListener("click", function(e) {
-            e.preventDefault();
-            history.back();
+    if (history.length > 1) {
+        document.querySelectorAll(".reader-back").forEach(function(backLink) {
+            backLink.addEventListener("click", function(e) {
+                e.preventDefault();
+                history.back();
+            });
         });
+    }
+
+    var FLOATING_BACK_VISIBLE_MS = 3000;
+    var floatingBack = document.querySelector(".reader-back-float");
+    var floatingBackTimer = null;
+    if (floatingBack) {
+        document.querySelector(".reader").addEventListener("click", toggleFloatingBack);
+    }
+
+    function hideFloatingBack() {
+        clearTimeout(floatingBackTimer);
+        floatingBack.classList.remove("visible");
+    }
+
+    function toggleFloatingBack(e) {
+        if (e.target.closest("a, button") || !window.getSelection().isCollapsed) return;
+        if (floatingBack.classList.contains("visible")) {
+            hideFloatingBack();
+            return;
+        }
+        floatingBack.classList.add("visible");
+        floatingBackTimer = setTimeout(hideFloatingBack, FLOATING_BACK_VISIBLE_MS);
     }
 
     var shareButton = document.querySelector(".reader-share");

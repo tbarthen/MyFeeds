@@ -242,6 +242,14 @@ class TestReaderRoute:
         assert "web.archive.org" not in nav
         assert "web.archive.org/web/" in footer
 
+    @pytest.mark.parametrize("is_saved, back_url", [(True, "/saved"), (False, "/")])
+    def test_floating_back_button_matches_nav_back(self, app, client, feed_id, is_saved, back_url):
+        article_id = insert_article(app, feed_id, is_saved=is_saved, full_text="Para one")
+        body = client.get(f"/articles/{article_id}/reader").get_data(as_text=True)
+
+        assert "reader-back-float" in body
+        assert body.count(f'<a href="{back_url}"') == 2
+
     def test_extracts_on_demand_for_unsaved_article(self, app, client, feed_id, network):
         article_id = insert_article(app, feed_id, is_saved=False, summary="Sum")
         body = client.get(f"/articles/{article_id}/reader").get_data(as_text=True)

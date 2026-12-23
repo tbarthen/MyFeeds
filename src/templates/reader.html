@@ -3,9 +3,10 @@
 {% block title %}{{ article.title or "Article" }} - MyFeeds{% endblock %}
 
 {% block content %}
+{% set back_url = url_for('main.saved_articles') if article.is_saved else url_for('main.index') %}
 <main class="reader">
     <nav class="reader-nav">
-        <a href="{{ url_for('main.saved_articles') if article.is_saved else url_for('main.index') }}"
+        <a href="{{ back_url }}"
            class="btn-small btn-quiet reader-back" aria-label="Back">&lsaquo;</a>
         <button type="button" class="btn-small reader-share">Share</button>
         {% if article.url %}
@@ -55,5 +56,12 @@
         <a href="{{ wayback_url }}" target="_blank" rel="noopener">Wayback Machine snapshot</a>
     </footer>
     {% endif %}
+
+    <a href="{{ back_url }}" class="reader-back reader-back-float" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7"/>
+        </svg>
+    </a>
 </main>
 {% endblock %}

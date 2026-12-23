@@ -1961,6 +1961,33 @@ mark {
     padding-bottom: 0;
 }
 
+.reader-back-float {
+    position: fixed;
+    right: 16px;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--outline-color);
+    border-radius: 50%;
+    background: rgba(56, 56, 56, 0.75);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    color: var(--text-color);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0.2s;
+}
+
+.reader-back-float.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
 .reader-meta {
     display: flex;
     gap: 12px;
