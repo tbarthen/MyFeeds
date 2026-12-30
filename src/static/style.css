@@ -1978,6 +1978,23 @@ mark {
     pointer-events: auto;
 }
 
+@media (hover: hover) and (pointer: fine) {
+    .reader-back {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .reader-back:hover {
+        background: var(--accent-hover);
+    }
+}
+
+@media (hover: hover) and (pointer: fine) and (max-width: 879px) {
+    .reader-article {
+        padding-right: 72px;
+    }
+}
+
 .reader-meta {
     display: flex;
     gap: 12px;
